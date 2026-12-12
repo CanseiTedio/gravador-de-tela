@@ -1,0 +1,17 @@
+GRAVADOR DE TELA (Windows)
+
+1) Instale o Node.js (versao LTS): https://nodejs.org
+2) Descompacte esta pasta.
+3) Dê duplo clique em "1-testar.bat" para abrir o app.
+4) Para gerar o instalador (.exe), dê duplo clique em "2-criar-instalador.bat".
+   O instalador aparece na pasta "dist".
+
+Atalho Alt+Z mostra/esconde o painel, mesmo com o app em segundo plano.
+
+Se o passo 4 der erro de "symbolic link": ative o Modo de Desenvolvedor
+(Configuracoes > Sistema > Para desenvolvedores) ou rode o .bat como Administrador.
+
+SEM INSTALAR NADA (GitHub Actions)
+Suba esta pasta (com a pasta oculta .github) para um repositorio no GitHub.
+Va na aba "Actions", escolha "Criar instalador do Windows" e clique em "Run workflow".
+Quando terminar, baixe o instalador em "Artifacts".

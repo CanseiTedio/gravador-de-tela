@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gravador de tela</title>
+<style>
+:root{--g:#76b900;--g2:#8fd400;--panel:rgba(24,24,24,.94);--row:#2b2b2b;--ink:#f1f1f1;--mute:#9b9b9b;--red:#e5312b}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(circle at 30% 20%,#2b3a1c 0,#10140c 45%,#07090a 100%);color:var(--ink);font:15px/1.4 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;padding-top:28px;gap:22px}
+#overlay.hide{display:none}
+.top{display:flex;gap:6px;background:var(--panel);padding:6px;border-radius:14px;border:1px solid #3a3a3a}
+.tab{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--mute);font:inherit;font-weight:600;padding:10px 18px;border-radius:10px;cursor:pointer}
+.tab svg{width:20px;height:20px;fill:currentColor}
+.tab[aria-selected=true]{background:var(--row);color:var(--g)}
+.tab:hover{color:var(--ink)}
+.panel{width:min(440px,92vw);background:var(--panel);border:1px solid #3a3a3a;border-radius:16px;padding:18px;display:grid;gap:14px;max-height:calc(100vh - 150px);overflow:auto}
+.page{display:none;gap:14px}.page.on{display:grid}
+.panel h2{margin:0;font-size:.95rem;color:var(--g)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--row);border-radius:10px;padding:10px 14px;min-height:48px}
+select{background:#3a3a3a;color:var(--ink);border:1px solid #4a4a4a;border-radius:8px;padding:7px 10px;font:inherit;min-width:150px}
+select:disabled,input:disabled{opacity:.5}
+.sw{appearance:none;width:44px;height:24px;border-radius:12px;background:#555;position:relative;cursor:pointer;transition:.15s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+.sw:checked{background:var(--g)}.sw:checked::after{left:23px}
+:focus-visible{outline:2px solid var(--g2);outline-offset:2px}
+.big{border:0;border-radius:12px;padding:15px;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer;background:var(--g);color:#0b1200;display:flex;justify-content:center;align-items:center;gap:10px;text-decoration:none}
+.big:hover{background:var(--g2)}
+.big .d{width:12px;height:12px;border-radius:50%;background:var(--red)}
+#preview{display:none;gap:10px}
+video{width:100%;border-radius:10px;background:#000;max-height:220px}
+.hint{color:var(--mute);font-size:.82rem;text-align:center}
+.err{color:#ff7b72}
+#pill{position:fixed;top:16px;left:16px;display:none;align-items:center;gap:10px;background:var(--panel);border:1px solid #3a3a3a;border-radius:999px;padding:6px 8px 6px 14px;z-index:5}
+#pill.on{display:flex}
+#dot{width:11px;height:11px;border-radius:50%;background:var(--red);animation:p 1s infinite}
+.paused #dot{background:#e5a50a;animation:none}
+@keyframes p{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){#dot{animation:none}}
+#t{font:700 .95rem ui-monospace,Consolas,monospace}
+.pb{border:0;background:var(--row);color:var(--ink);font:inherit;font-weight:700;border-radius:999px;padding:6px 14px;cursor:pointer}
+.pb.stop{background:var(--red)}
+#home{position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute)}
+#home button{margin-top:10px}
+</style>
+</head>
+<body>
+<div id="home"><div><div>Pressione <b>Alt + Z</b> para abrir o painel.</div><button class="pb" id="open">Abrir painel</button></div></div>
+
+<div id="pill" role="status"><span id="dot"></span><span id="t">00:00:00</span>
+  <button class="pb" id="pause">Pausar</button><button class="pb stop" id="stop">Parar</button></div>
+
+<div id="overlay">
+  <div class="top" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-p="rec"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 2a8 8 0 110 16 8 8 0 010-16z"/></svg>Gravar</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="set"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.7 7.7 0 000-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 00-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 00-1.7 1l-2.5-1-2 3.5L6.6 11a7.7 7.7 0 000 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 001.7 1L11 21h4l.4-2.9a7.6 7.6 0 001.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z"/></svg>Configurações</button>
+    <button class="tab" id="close" aria-label="Fechar painel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button>
+  </div>
+  <div class="panel">
+    <div class="page on" id="p-rec">
+      <h2>Gravar vídeo</h2>
+      <div class="row"><span>Capturar</span><select id="area"><option value="monitor">Tela inteira</option><option value="window">Janela</option><option value="browser">Aba do navegador</option></select></div>
+      <div class="row"><span>Áudio do sistema</span><input type="checkbox" class="sw" id="sys" checked></div>
+      <div class="row"><span>Microfone</span><input type="checkbox" class="sw" id="mic"></div>
+      <button class="big" id="start"><span class="d"></span>Iniciar gravação</button>
+      <div id="preview"><video id="video" controls playsinline></video><a id="download" class="big">Salvar vídeo</a></div>
+      <div class="hint" id="msg">Alt + Z mostra ou esconde este painel.</div>
+    </div>
+    <div class="page" id="p-set">
+      <h2>Vídeo</h2>
+      <div class="row"><span>Formato</span><select id="container"></select></div>
+      <div class="row"><span>Codec de vídeo</span><select id="codec"></select></div>
+      <div class="row"><span>Qualidade</span><select id="quality"><option value="5000000">Média</option><option value="10000000" selected>Alta</option><option value="20000000">Muito alta</option><option value="40000000">Ultra</option></select></div>
+      <div class="row"><span>Quadros por segundo</span><select id="fps"><option>24</option><option selected>30</option><option>60</option></select></div>
+    </div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let rec,chunks=[],streams=[],ctx,tick,t0,elapsed=0,url,ext='webm';
+const say=(m,e)=>{$('msg').textContent=m;$('msg').className='hint'+(e?' err':'')};
+const pad=n=>String(n).padStart(2,'0');
+const fmt=s=>pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60);
+const OK=t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t);
+const codecs={webm:[['VP9','vp9'],['VP8','vp8'],['AV1','av01'],['H.264','h264']],mp4:[['H.264','avc1'],['AV1','av01'],['VP9','vp09']]};
+// painel
+const toggle=f=>$('overlay').classList.toggle('hide',f===undefined?undefined:!f);
+document.querySelectorAll('.tab[data-p]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab[data-p]').forEach(x=>x.setAttribute('aria-selected',x===b));
+  $('p-rec').classList.toggle('on',b.dataset.p==='rec');$('p-set').classList.toggle('on',b.dataset.p==='set');});
+$('close').onclick=()=>toggle(false);$('open').onclick=()=>toggle(true);
+addEventListener('keydown',e=>{if(e.altKey&&e.key.toLowerCase()==='z'){e.preventDefault();toggle()}else if(e.key==='Escape')toggle(false)});
+window.gsr&&window.gsr.onToggle(()=>toggle());
+// opções
+function fillCodecs(){const k=$('container').value,s=$('codec');s.innerHTML='';
+  codecs[k]?.forEach(x=>OK('video/'+k+';codecs='+x[1])&&s.add(new Option(x[0],x[1])));
+  if(!s.options.length)s.add(new Option('Automático',''))}
+['webm','mp4'].forEach(k=>{if(OK('video/'+k)||codecs[k].some(x=>OK('video/'+k+';codecs='+x[1])))$('container').add(new Option(k==='webm'?'WebM':'MP4',k))});
+$('container').onchange=fillCodecs;fillCodecs();
+// gravação
+const lock=b=>['start','area','container','codec','quality','fps','sys','mic'].forEach(i=>$(i).disabled=b);
+const startTimer=()=>{t0=Date.now();tick=setInterval(()=>$('t').textContent=fmt(elapsed+Math.floor((Date.now()-t0)/1000)),250)};
+const stopTimer=()=>{clearInterval(tick);elapsed+=Math.floor((Date.now()-t0)/1000)};
+$('start').onclick=async()=>{
+  if(!navigator.mediaDevices?.getDisplayMedia)return say('Navegador sem suporte. Use Chrome, Edge ou Firefox no computador.',true);
+  try{
+    const screen=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:+$('fps').value,displaySurface:$('area').value},audio:$('sys').checked});
+    streams=[screen];const auds=[];
+    if(screen.getAudioTracks().length)auds.push(new MediaStream(screen.getAudioTracks()));
+    else if($('sys').checked)say('Sem áudio do sistema: marque "Compartilhar áudio" na janela de seleção.');
+    if($('mic').checked){try{const m=await navigator.mediaDevices.getUserMedia({audio:true});streams.push(m);auds.push(m)}catch(e){say('Microfone indisponível. Gravando sem ele.',true)}}
+    let tracks=[...screen.getVideoTracks()];
+    if(auds.length){ctx=new AudioContext();const d=ctx.createMediaStreamDestination();auds.forEach(a=>ctx.createMediaStreamSource(a).connect(d));tracks=tracks.concat(d.stream.getAudioTracks())}
+    const k=$('container').value,c=$('codec').value;ext=k;
+    const mime=c?`video/${k};codecs=${c}${auds.length?(k==='mp4'?',mp4a.40.2':',opus'):''}`:'video/'+k;
+    rec=new MediaRecorder(new MediaStream(tracks),{mimeType:OK(mime)?mime:'video/'+k,videoBitsPerSecond:+$('quality').value});
+    chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);rec.onstop=finish;
+    screen.getVideoTracks()[0].addEventListener('ended',()=>rec.state!=='inactive'&&$('stop').click());
+    if(url)URL.revokeObjectURL(url);$('preview').style.display='none';
+    elapsed=0;$('t').textContent='00:00:00';rec.start(1000);startTimer();
+    lock(true);$('pill').classList.add('on');$('pause').textContent='Pausar';toggle(false);
+  }catch(e){say(e.name==='NotAllowedError'?'Gravação cancelada. Clique em Iniciar e aceite o compartilhamento.':'Erro: '+e.message,true)}
+};
+$('pause').onclick=()=>{
+  if(rec.state==='recording'){rec.pause();stopTimer();$('pill').classList.add('paused');$('pause').textContent='Continuar'}
+  else if(rec.state==='paused'){rec.resume();startTimer();$('pill').classList.remove('paused');$('pause').textContent='Pausar'}
+};
+$('stop').onclick=()=>{if(rec.state==='recording')stopTimer();if(rec.state!=='inactive')rec.stop()};
+function finish(){
+  streams.forEach(s=>s.getTracks().forEach(t=>t.stop()));ctx&&ctx.close();
+  url=URL.createObjectURL(new Blob(chunks,{type:'video/'+ext}));
+  $('video').src=url;$('preview').style.display='grid';
+  $('download').href=url;$('download').download='gravacao-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.'+ext;
+  $('pill').classList.remove('on','paused');lock(false);toggle(true);say('Gravação salva. Veja o resultado e clique em Salvar vídeo.');
+}
+</script>
+</body>
+</html>

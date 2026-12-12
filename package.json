@@ -1,0 +1,22 @@
+{
+  "name": "gravador-de-tela",
+  "productName": "Gravador de Tela",
+  "version": "1.0.0",
+  "description": "Gravador de tela simples",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.exemplo.gravadordetela",
+    "productName": "Gravador de Tela",
+    "files": ["main.js", "preload.js", "index.html"],
+    "win": { "target": "nsis", "signAndEditExecutable": false },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
