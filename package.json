@@ -1,22 +1,41 @@
 {
-  "name": "gravador-de-tela",
-  "productName": "Gravador de Tela",
-  "version": "1.0.0",
-  "description": "Gravador de tela simples",
+  "name": "e-bolacha",
+  "productName": "É Bolacha",
+  "version": "2.0.0",
+  "description": "É Bolacha - gravador de tela com replay",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "build": "electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0"
   },
   "devDependencies": {
     "electron": "^33.0.0",
     "electron-builder": "^25.0.0"
   },
   "build": {
-    "appId": "com.exemplo.gravadordetela",
-    "productName": "Gravador de Tela",
-    "files": ["main.js", "preload.js", "index.html"],
-    "win": { "target": "nsis", "signAndEditExecutable": false },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+    "appId": "com.exemplo.ebolacha",
+    "productName": "É Bolacha",
+    "files": [
+      "**/*",
+      "!dist/**",
+      "!*.bat",
+      "!LEIA-ME.txt",
+      "!.github/**"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "E-Bolacha-Setup-${version}.${ext}"
+    }
   }
 }
